@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tela Tech - Client Management</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --danger: #ef4444;
+            --success: #10b981;
+            --bg: #f3f4f6;
+            --surface: #ffffff;
+            --text-main: #1f2937;
+            --text-light: #6b7280;
+            --border: #e5e7eb;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            padding: 2rem;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        h1 {
+            color: var(--primary-dark);
+            font-size: 1.8rem;
+        }
+
+        /* Layout */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Card Styles */
+        .card {
+            background: var(--surface);
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .card h2 {
+            margin-bottom: 1.5rem;
+            font-size: 1.25rem;
+            border-bottom: 2px solid var(--bg);
+            padding-bottom: 0.5rem;
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            font-size: 0.9rem;
+            color: var(--text-light);
+        }
+
+        input, select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .btn {
+            display: inline-block;
+            width: 100%;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+        }
+
+        .btn-cancel {
+            background-color: var(--text-light);
+            color: white;
+            margin-top: 0.5rem;
+            display: none; /* Hidden by default */
+        }
+
+        /* Table Styles */
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background-color: var(--bg);
+            font-weight: 600;
+            color: var(--text-light);
+        }
+
+        tr:hover {
+            background-color: #f9fafb;
+        }
+
+        .actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn-sm {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.85rem;
+            width: auto;
+        }
+
+        .btn-edit { background-color: #f59e0b; color: white; }
+        .btn-delete { background-color: var(--danger); color: white; }
+        .btn-edit:hover { background-color: #d97706; }
+        .btn-delete:hover { background-color: #dc2626; }
+
+        /* Notifications (Toast) */
+        #toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        .toast {
+            background: var(--surface);
+            padding: 1rem 1.5rem;
+            border-radius: 6px;
+            margin-top: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            animation: slideIn 0.3s ease-out;
+            border-left: 5px solid transparent;
+        }
+
+        .toast.success { border-left-color: var(--success); }
+        .toast.error { border-left-color: var(--danger); }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-light);
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <div>
+                <h1>Tela Tech Client Manager</h1>
+                <p style="color: var(--text-light)">Kigali Innovation DB</p>
+            </div>
+            <button class="btn btn-sm btn-primary" style="width: auto" onclick="fetchClients()">Refresh Data</button>
+        </header>
+
+        <main class="dashboard">
+            <!-- Left Column: Form -->
+            <section class="card">
+                <h2 id="form-title">Add New Client</h2>
+                <form id="clientForm">
+                    <input type="hidden" id="clientId">
+                    
+                    <div class="form-group">
+                        <label for="names">Full Names</label>
+                        <input type="text" id="names" placeholder="e.g. Jean Mugabo" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sex">Sex</label>
+                        <select id="sex" required>
+                            <option value="">Select Sex</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="address">Address</label>
+                        <input type="text" id="address" placeholder="e.g. Kiyovu, Kigali">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phone">Phone</label>
+                        <input type="tel" id="phone" placeholder="e.g. 0788 000 000">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" placeholder="e.g. jean@example.com" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="submitBtn">Save Client</button>
+                    <button type="button" class="btn btn-cancel" id="cancelBtn" onclick="resetForm()">Cancel Edit</button>
+                </form>
+            </section>
+
+            <!-- Right Column: List -->
+            <section class="card">
+                <h2>Client Records</h2>
+                <div class="table-responsive">
+                    <table id="clientsTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Names</th>
+                                <th>Sex</th>
+                                <th>Phone</th>
+                                <th>Email</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="clientsBody">
+                            <!-- Data will be populated here -->
+                        </tbody>
+                    </table>
+                    <div id="emptyState" class="empty-state">Loading clients...</div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api/clients';
+        const form = document.getElementById('clientForm');
+        const clientsBody = document.getElementById('clientsBody');
+        const emptyState = document.getElementById('emptyState');
+        
+        let isEditing = false;
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', fetchClients);
+
+        // --- CRUD Operations ---
+
+        // CREATE or UPDATE
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const clientData = {
+                Names: document.getElementById('names').value,
+                Sex: document.getElementById('sex').value,
+                Address: document.getElementById('address').value,
+                Phone: document.getElementById('phone').value,
+                Email: document.getElementById('email').value
+            };
+
+            const id = document.getElementById('clientId').value;
+            const url = isEditing ? `${API_URL}/${id}` : API_URL;
+            const method = isEditing ? 'PUT' : 'POST';
+
+            try {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(clientData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showToast(result.message, 'success');
+                    resetForm();
+                    fetchClients();
+                } else {
+                    showToast(result.message || 'Error processing request', 'error');
+                }
+            } catch (error) {
+                showToast('Server connection error', 'error');
+                console.error(error);
+            }
+        });
+
+        // READ (Fetch)
+        async function fetchClients() {
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error('Failed to fetch');
+                
+                const clients = await response.json();
+                renderTable(clients);
+            } catch (error) {
+                showToast('Error fetching client list', 'error');
+                console.error(error);
+            }
+        }
+
+        // EDIT PREPARATION
+        function prepareEdit(id) {
+            const row = document.querySelector(`tr[data-id='${id}']`);
+            if (!row) return;
+
+            // Populate form
+            document.getElementById('clientId').value = id;
+            document.getElementById('names').value = row.cells[1].textContent;
+            document.getElementById('sex').value = row.cells[2].textContent;
+            document.getElementById('address').value = row.getAttribute('data-address');
+            document.getElementById('phone').value = row.cells[3].textContent;
+            document.getElementById('email').value = row.cells[4].textContent;
+
+            // Change UI state
+            isEditing = true;
+            document.getElementById('form-title').textContent = 'Edit Client';
+            document.getElementById('submitBtn').textContent = 'Update Client';
+            document.getElementById('cancelBtn').style.display = 'inline-block';
+            
+            // Scroll to form
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // DELETE
+        async function deleteClient(id) {
+            if (!confirm('Are you sure you want to delete this client?')) return;
+
+            try {
+                const response = await fetch(`${API_URL}/${id}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showToast(result.message, 'success');
+                    fetchClients();
+                } else {
+                    showToast(result.message, 'error');
+                }
+            } catch (error) {
+                showToast('Error deleting client', 'error');
+                console.error(error);
+            }
+        }
+
+        // --- Helper Functions ---
+
+        function renderTable(clients) {
+            clientsBody.innerHTML = '';
+            
+            if (clients.length === 0) {
+                emptyState.style.display = 'block';
+                emptyState.textContent = 'No clients found. Add one to get started.';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+
+            clients.forEach(client => {
+                const tr = document.createElement('tr');
+                tr.setAttribute('data-id', client.ID);
+                tr.setAttribute('data-address', client.Address);
+                
+                tr.innerHTML = `
+                    <td>${client.ID}</td>
+                    <td><strong>${client.Names}</strong></td>
+                    <td>${client.Sex}</td>
+                    <td>${client.Phone || '-'}</td>
+                    <td>${client.Email}</td>
+                    <td class="actions">
+                        <button class="btn btn-sm btn-edit" onclick="prepareEdit(${client.ID})">Edit</button>
+                        <button class="btn btn-sm btn-delete" onclick="deleteClient(${client.ID})">Delete</button>
+                    </td>
+                `;
+                clientsBody.appendChild(tr);
+            });
+        }
+
+        function resetForm() {
+            form.reset();
+            isEditing = false;
+            document.getElementById('clientId').value = '';
+            document.getElementById('form-title').textContent = 'Add New Client';
+            document.getElementById('submitBtn').textContent = 'Save Client';
+            document.getElementById('cancelBtn').style.display = 'none';
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+
+            container.appendChild(toast);
+
+            // Remove after 3 seconds
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
